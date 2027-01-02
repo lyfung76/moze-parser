@@ -13,37 +13,35 @@ type ChartProps = {
 export function TimeChart({ title, buckets, currency, empty, testId }: ChartProps) {
   const max = Math.max(0, ...buckets.map((bucket) => bucket.amount));
   const width = 640;
-  const height = 220;
-  const pad = { top: 16, right: 12, bottom: 36, left: 12 };
+  const height = 200;
+  const pad = { top: 8, right: 8, bottom: 8, left: 8 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
 
   return (
-    <section className="card" data-testid={testId}>
+    <section className="panel" data-testid={testId}>
       <h2>{title}</h2>
       {buckets.length === 0 || max <= 0 ? (
         <p className="empty-inline">{empty}</p>
       ) : (
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} className="chart-svg">
-          {buckets.map((bucket, index) => {
-            const slot = innerW / buckets.length;
-            const barW = Math.max(4, slot * 0.62);
-            const barH = max === 0 ? 0 : (bucket.amount / max) * innerH;
-            const x = pad.left + slot * index + (slot - barW) / 2;
-            const y = pad.top + innerH - barH;
-            const showLabel = buckets.length <= 14 || index % Math.ceil(buckets.length / 12) === 0;
-            return (
-              <g key={bucket.key}>
-                <rect x={x} y={y} width={barW} height={barH} rx="3" className="bar-fill" />
-                {showLabel ? (
-                  <text x={x + barW / 2} y={height - 12} textAnchor="middle" className="chart-label">
-                    {bucket.label}
-                  </text>
-                ) : null}
-              </g>
-            );
-          })}
-        </svg>
+        <>
+          <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} className="chart-svg">
+            {buckets.map((bucket, index) => {
+              const slot = innerW / buckets.length;
+              const barW = Math.max(4, slot * 0.62);
+              const barH = max === 0 ? 0 : (bucket.amount / max) * innerH;
+              const x = pad.left + slot * index + (slot - barW) / 2;
+              const y = pad.top + innerH - barH;
+              return <rect key={bucket.key} x={x} y={y} width={barW} height={barH} className="bar-fill" />;
+            })}
+          </svg>
+          <ol className="chart-keys" style={{ gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))` }}>
+            {buckets.map((bucket, index) => {
+              const showLabel = buckets.length <= 8 || index % Math.ceil(buckets.length / 6) === 0;
+              return <li key={bucket.key}>{showLabel ? bucket.label : ""}</li>;
+            })}
+          </ol>
+        </>
       )}
       {buckets.length > 0 ? (
         <p className="chart-peak">
@@ -59,7 +57,7 @@ export function RankChart({ title, buckets, currency, empty, testId }: ChartProp
   const shown = buckets.slice(0, 10);
   const max = Math.max(0, ...shown.map((bucket) => bucket.amount));
   return (
-    <section className="card" data-testid={testId}>
+    <section className="panel" data-testid={testId}>
       <h2>{title}</h2>
       {shown.length === 0 || max <= 0 ? (
         <p className="empty-inline">{empty}</p>
@@ -71,7 +69,7 @@ export function RankChart({ title, buckets, currency, empty, testId }: ChartProp
                 <span>{bucket.label}</span>
                 <span>
                   {formatMoney(bucket.amount, currency)}
-                  <small> · {bucket.count}</small>
+                  <small> ({bucket.count})</small>
                 </span>
               </div>
               <div className="rank-track">
@@ -82,14 +80,21 @@ export function RankChart({ title, buckets, currency, empty, testId }: ChartProp
         </ul>
       )}
       {buckets.length > shown.length ? (
-        <p className="chart-peak">Showing the top {shown.length} of {buckets.length}.</p>
+        <p className="chart-peak">
+          Showing the top {shown.length} of {buckets.length}.
+        </p>
       ) : null}
     </section>
   );
 }
 
 export function monthBuckets(buckets: Bucket[]): Bucket[] {
-  return buckets.map((bucket) => ({ ...bucket, label: formatMonth(bucket.key) }));
+  const years = new Set(buckets.map((bucket) => bucket.key.slice(0, 4)));
+  return buckets.map((bucket) => {
+    const month = formatMonth(bucket.key);
+    if (years.size === 1) return { ...bucket, label: month.split(" ")[0] ?? month };
+    return { ...bucket, label: month };
+  });
 }
 
 export function dayBuckets(buckets: Bucket[]): Bucket[] {

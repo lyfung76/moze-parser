@@ -122,15 +122,10 @@ export function App() {
   };
 
   return (
-    <div className="page">
-      <header className="hero">
-        <div>
-          <p className="eyebrow">MOZE export</p>
-          <h1>Spending dashboard</h1>
-          <p className="lede">
-            Upload a MOZE CSV. Parsing stays in this browser, so the export is not sent to a server.
-          </p>
-        </div>
+    <>
+      <header className="mast">
+        <div className="wordmark">MOZE</div>
+        <span className="mast-file">{loaded ? loaded.fileName : "No file loaded"}</span>
         <div
           className={`dropzone ${dragOver ? "is-over" : ""}`}
           onDragOver={(event) => {
@@ -157,288 +152,304 @@ export function App() {
           <button type="button" className="primary" onClick={() => inputRef.current?.click()}>
             {loaded ? "Replace CSV" : "Upload MOZE CSV"}
           </button>
-          <p>{loaded ? loaded.fileName : "or drop the file here"}</p>
         </div>
       </header>
 
-      <aside className="rule" data-testid="amount-rule">
-        <strong>Amount rule.</strong> Net = Price − Fee + Discount. Price is signed, so an expense is
-        negative. Spending uses Expense rows and subtracts Refunds. Income is separate. Transfer Out
-        and Transfer In are shown on their own and are not counted as spending. Amounts stay in the
-        row currency; they are not converted. An empty Currency is treated as HKD.
-      </aside>
-
-      {error ? (
-        <section className="banner error" data-testid="error-state" role="alert">
-          <h2>Could not analyse this file</h2>
-          <p>{error}</p>
-        </section>
-      ) : null}
-
-      {!loaded && !error ? (
-        <section className="banner" data-testid="empty-state">
-          <h2>No export loaded</h2>
-          <p>
-            Export CSV from MOZE, then upload it here. Dates are read as DD/MM/YYYY. Notes may contain
-            line breaks.
-          </p>
-        </section>
-      ) : null}
-
-      {loaded && filters ? (
-        <>
-          {loaded.skipped > 0 ? (
-            <section className="banner warn" data-testid="parse-warnings">
-              <h2>
-                Skipped {loaded.skipped} row{loaded.skipped === 1 ? "" : "s"}
-              </h2>
-              <p>
-                {loaded.issues
-                  .slice(0, 5)
-                  .map((issue) => `Row ${issue.row}: ${issue.message}`)
-                  .join(" ")}
-              </p>
-            </section>
-          ) : null}
-
-          <section className="filters card" data-testid="filters">
-            <div className="filters-head">
-              <h2>Filters</h2>
-              <button type="button" className="ghost" onClick={resetFilters} data-testid="reset-filters">
-                Reset
-              </button>
-            </div>
-            <p className="filter-hint">CSV dates are read as DD/MM/YYYY. The calendar controls follow the browser locale.</p>
-            <div className="filter-grid">
-              <label className="field">
-                <span className="field-label">From</span>
-                <input
-                  data-testid="date-from"
-                  type="date"
-                  value={filters.dateFrom}
-                  onChange={(event) => updateFilters({ dateFrom: event.target.value })}
-                />
-              </label>
-              <label className="field">
-                <span className="field-label">To</span>
-                <input
-                  data-testid="date-to"
-                  type="date"
-                  value={filters.dateTo}
-                  onChange={(event) => updateFilters({ dateTo: event.target.value })}
-                />
-              </label>
-              <MultiSelect
-                label="Account"
-                testId="filter-account"
-                options={accounts}
-                value={filters.accounts}
-                onChange={(accounts) => updateFilters({ accounts })}
-              />
-              <MultiSelect
-                label="Type"
-                testId="filter-type"
-                options={types}
-                value={filters.types}
-                onChange={(types) => updateFilters({ types })}
-              />
-              <MultiSelect
-                label="Main category"
-                testId="filter-main"
-                options={mainCategories}
-                value={filters.mainCategories}
-                onChange={(mainCategories) =>
-                  updateFilters({
-                    mainCategories,
-                    subcategories: filters.subcategories.filter((sub) =>
-                      loaded.transactions.some(
-                        (tx) =>
-                          tx.subcategory === sub &&
-                          (mainCategories.length === 0 || mainCategories.includes(tx.mainCategory)),
-                      ),
-                    ),
-                  })
-                }
-              />
-              <MultiSelect
-                label="Subcategory"
-                testId="filter-sub"
-                options={subcategoryOptions}
-                value={filters.subcategories}
-                onChange={(subcategories) => updateFilters({ subcategories })}
-              />
-              <label className="field search-field">
-                <span className="field-label">Search name, store, note, tags</span>
-                <input
-                  data-testid="search"
-                  type="search"
-                  placeholder="Search"
-                  value={filters.query}
-                  onChange={(event) => updateFilters({ query: event.target.value })}
-                />
-              </label>
-              {currencies.length > 1 ? (
-                <label className="field">
-                  <span className="field-label">Currency totals</span>
-                  <select
-                    data-testid="currency"
-                    value={currency}
-                    onChange={(event) => setCurrency(event.target.value)}
-                  >
-                    {currencies.map((code) => (
-                      <option key={code} value={code}>
-                        {code}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-            </div>
-          </section>
-
-          {filtered.length === 0 ? (
-            <section className="banner" data-testid="no-matches">
-              <h2>No transactions match these filters</h2>
-              <p>Widen the date range or clear a filter to see rows again.</p>
-            </section>
-          ) : null}
-
-          <section className="kpis" data-testid="totals">
-            <article className="kpi spend">
-              <p>Spending</p>
-              <strong data-testid="total-spending">{formatMoney(totals.spending, currency)}</strong>
-              <span>
-                {totals.expenseCount} expense{totals.expenseCount === 1 ? "" : "s"}
-                {totals.refunds ? ` · refunds ${formatMoney(totals.refunds, currency)}` : ""}
-              </span>
-            </article>
-            <article className="kpi income">
-              <p>Income</p>
-              <strong data-testid="total-income">{formatMoney(totals.income, currency)}</strong>
-              <span>
-                {totals.incomeCount} income row{totals.incomeCount === 1 ? "" : "s"}
-              </span>
-            </article>
-            <article className="kpi transfer">
-              <p>Transfers</p>
-              <strong data-testid="total-transfers">
-                {formatMoney(totals.transferOut || totals.transferIn, currency)}
-              </strong>
-              <span>
-                Out {formatMoney(totals.transferOut, currency)} · in{" "}
-                {formatMoney(totals.transferIn, currency)}
-              </span>
-            </article>
-            <article className="kpi">
-              <p>Rows in view</p>
-              <strong data-testid="total-count">{filtered.length}</strong>
-              <span>
-                {totals.count} in {currency}
-                {currencies.length > 1 ? " · other currencies are listed separately" : ""}
-              </span>
-            </article>
-          </section>
-
-          <div className="charts">
-            <TimeChart
-              title={grain === "day" ? "Spending by day" : "Spending by month"}
-              testId="chart-time"
-              buckets={timeBuckets}
-              currency={currency}
-              empty="No spending in this filter."
-            />
-            <RankChart
-              title="Spending by main category"
-              testId="chart-category"
-              buckets={categoryBuckets}
-              currency={currency}
-              empty="No spending in this filter."
-            />
-            <RankChart
-              title="Spending by account"
-              testId="chart-account"
-              buckets={accountBuckets}
-              currency={currency}
-              empty="No spending in this filter."
-            />
+      <div className="page">
+        <section className="intro">
+          <div>
+            <h1>See spending with transfers kept apart</h1>
+            <p>
+              Upload a MOZE CSV. The file stays in this browser and is not sent to a server.
+            </p>
           </div>
+        </section>
 
-          <section className="card table-card" data-testid="transaction-list">
-            <div className="filters-head">
-              <h2>Transactions</h2>
-              <p>
-                {filtered.length} matching · page {safePage + 1} of {pageCount}
-              </p>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Account</th>
-                    <th>Type</th>
-                    <th>Category</th>
-                    <th>Name / store</th>
-                    <th>Note</th>
-                    <th className="num">Net</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.map((tx) => (
-                    <tr key={tx.id}>
-                      <td>
-                        {formatDmy(tx.date)}
-                        {tx.time ? <small> {tx.time}</small> : null}
-                      </td>
-                      <td>{tx.account}</td>
-                      <td>{tx.type}</td>
-                      <td>
-                        {tx.mainCategory}
-                        <small> / {tx.subcategory}</small>
-                      </td>
-                      <td>
-                        {tx.name || tx.store || "—"}
-                        {tx.name && tx.store ? <small> · {tx.store}</small> : null}
-                        {tx.tags ? <small className="tags">{tx.tags}</small> : null}
-                      </td>
-                      <td className="note">{tx.note || "—"}</td>
-                      <td className={`num ${tx.kind === "transfer" ? "is-transfer" : ""}`}>
-                        {formatMoney(tx.net, tx.currency)}
-                        {tx.fee || tx.discount ? (
-                          <small>
-                            {" "}
-                            price {tx.price}
-                            {tx.fee ? ` · fee ${tx.fee}` : ""}
-                            {tx.discount ? ` · discount ${tx.discount}` : ""}
-                          </small>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="pager">
-              <button
-                type="button"
-                className="ghost"
-                disabled={safePage === 0}
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                className="ghost"
-                disabled={safePage >= pageCount - 1}
-                onClick={() => setPage((current) => current + 1)}
-              >
-                Next
-              </button>
-            </div>
+        <aside className="rule" data-testid="amount-rule">
+          <strong>Amount rule.</strong> Net = Price − Fee + Discount. Price is signed, so an expense
+          is negative. Spending uses Expense rows and subtracts Refunds. Income is separate. Transfer
+          Out and Transfer In are shown on their own and are not counted as spending. Amounts stay in
+          the row currency and are not converted. An empty Currency is treated as HKD.
+        </aside>
+
+        {error ? (
+          <section className="banner error" data-testid="error-state" role="alert">
+            <h2>Could not analyse this file</h2>
+            <p>{error}</p>
           </section>
-        </>
-      ) : null}
-    </div>
+        ) : null}
+
+        {!loaded && !error ? (
+          <section className="banner" data-testid="empty-state">
+            <h2>No export loaded</h2>
+            <p>
+              Export CSV from MOZE, then upload it here. Dates are read as DD/MM/YYYY. Notes may
+              contain line breaks. You can also drop the file on the upload button.
+            </p>
+          </section>
+        ) : null}
+
+        {loaded && filters ? (
+          <>
+            {loaded.skipped > 0 ? (
+              <section className="banner warn" data-testid="parse-warnings">
+                <h2>
+                  Skipped {loaded.skipped} row{loaded.skipped === 1 ? "" : "s"}
+                </h2>
+                <p>
+                  {loaded.issues
+                    .slice(0, 5)
+                    .map((issue) => `Row ${issue.row}: ${issue.message}`)
+                    .join(" ")}
+                </p>
+              </section>
+            ) : null}
+
+            <section className="filters" data-testid="filters">
+              <div className="filters-head">
+                <h2>Filters</h2>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={resetFilters}
+                  data-testid="reset-filters"
+                >
+                  Reset filters
+                </button>
+              </div>
+              <p className="filter-hint">
+                CSV dates are read as DD/MM/YYYY. The calendar controls follow the browser locale.
+              </p>
+              <div className="filter-grid">
+                <label className="field">
+                  <span className="field-label">From</span>
+                  <input
+                    data-testid="date-from"
+                    type="date"
+                    value={filters.dateFrom}
+                    onChange={(event) => updateFilters({ dateFrom: event.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field-label">To</span>
+                  <input
+                    data-testid="date-to"
+                    type="date"
+                    value={filters.dateTo}
+                    onChange={(event) => updateFilters({ dateTo: event.target.value })}
+                  />
+                </label>
+                <MultiSelect
+                  label="Account"
+                  testId="filter-account"
+                  options={accounts}
+                  value={filters.accounts}
+                  onChange={(accounts) => updateFilters({ accounts })}
+                />
+                <MultiSelect
+                  label="Type"
+                  testId="filter-type"
+                  options={types}
+                  value={filters.types}
+                  onChange={(types) => updateFilters({ types })}
+                />
+                <MultiSelect
+                  label="Main category"
+                  testId="filter-main"
+                  options={mainCategories}
+                  value={filters.mainCategories}
+                  onChange={(mainCategories) =>
+                    updateFilters({
+                      mainCategories,
+                      subcategories: filters.subcategories.filter((sub) =>
+                        loaded.transactions.some(
+                          (tx) =>
+                            tx.subcategory === sub &&
+                            (mainCategories.length === 0 || mainCategories.includes(tx.mainCategory)),
+                        ),
+                      ),
+                    })
+                  }
+                />
+                <MultiSelect
+                  label="Subcategory"
+                  testId="filter-sub"
+                  options={subcategoryOptions}
+                  value={filters.subcategories}
+                  onChange={(subcategories) => updateFilters({ subcategories })}
+                />
+                <label className="field search-field">
+                  <span className="field-label">Search name, store, note, tags</span>
+                  <input
+                    data-testid="search"
+                    type="search"
+                    placeholder="Search"
+                    value={filters.query}
+                    onChange={(event) => updateFilters({ query: event.target.value })}
+                  />
+                </label>
+                {currencies.length > 1 ? (
+                  <label className="field">
+                    <span className="field-label">Currency totals</span>
+                    <select
+                      data-testid="currency"
+                      value={currency}
+                      onChange={(event) => setCurrency(event.target.value)}
+                    >
+                      {currencies.map((code) => (
+                        <option key={code} value={code}>
+                          {code}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            </section>
+
+            {filtered.length === 0 ? (
+              <section className="banner" data-testid="no-matches">
+                <h2>No transactions match these filters</h2>
+                <p>Widen the date range or clear a filter to see rows again.</p>
+              </section>
+            ) : null}
+
+            <section className="totals" data-testid="totals">
+              <article className="total spend">
+                <p>Spending</p>
+                <strong data-testid="total-spending">{formatMoney(totals.spending, currency)}</strong>
+                <span>
+                  {totals.expenseCount} expense{totals.expenseCount === 1 ? "" : "s"}
+                  {totals.refunds ? `, refunds ${formatMoney(totals.refunds, currency)}` : ""}
+                </span>
+              </article>
+              <article className="total income">
+                <p>Income</p>
+                <strong data-testid="total-income">{formatMoney(totals.income, currency)}</strong>
+                <span>
+                  {totals.incomeCount} income row{totals.incomeCount === 1 ? "" : "s"}
+                </span>
+              </article>
+              <article className="total transfer">
+                <p>Transfers</p>
+                <strong data-testid="total-transfers">
+                  {formatMoney(totals.transferOut || totals.transferIn, currency)}
+                </strong>
+                <span>
+                  Out {formatMoney(totals.transferOut, currency)}, in{" "}
+                  {formatMoney(totals.transferIn, currency)}
+                </span>
+              </article>
+              <article className="total">
+                <p>Rows in view</p>
+                <strong data-testid="total-count">{filtered.length}</strong>
+                <span>
+                  {totals.count} in {currency}
+                  {currencies.length > 1 ? ". Other currencies are listed separately" : ""}
+                </span>
+              </article>
+            </section>
+
+            <div className="charts">
+              <TimeChart
+                title={grain === "day" ? "Spending by day" : "Spending by month"}
+                testId="chart-time"
+                buckets={timeBuckets}
+                currency={currency}
+                empty="No spending in this filter."
+              />
+              <RankChart
+                title="Spending by main category"
+                testId="chart-category"
+                buckets={categoryBuckets}
+                currency={currency}
+                empty="No spending in this filter."
+              />
+              <RankChart
+                title="Spending by account"
+                testId="chart-account"
+                buckets={accountBuckets}
+                currency={currency}
+                empty="No spending in this filter."
+              />
+            </div>
+
+            <section className="ledger" data-testid="transaction-list">
+              <div className="filters-head">
+                <h2>Transactions</h2>
+                <p className="section-note">
+                  {filtered.length} matching, page {safePage + 1} of {pageCount}
+                </p>
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Account</th>
+                      <th>Type</th>
+                      <th>Category</th>
+                      <th>Name or store</th>
+                      <th>Note</th>
+                      <th className="num">Net</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageRows.map((tx) => (
+                      <tr key={tx.id}>
+                        <td>
+                          {formatDmy(tx.date)}
+                          {tx.time ? <small>{tx.time}</small> : null}
+                        </td>
+                        <td>{tx.account}</td>
+                        <td>{tx.type}</td>
+                        <td>
+                          {tx.mainCategory}
+                          <small>{tx.subcategory}</small>
+                        </td>
+                        <td>
+                          {tx.name || tx.store || "None"}
+                          {tx.name && tx.store ? <small>{tx.store}</small> : null}
+                          {tx.tags ? <small className="tags">{tx.tags}</small> : null}
+                        </td>
+                        <td className="note">{tx.note || "None"}</td>
+                        <td className={`num ${tx.kind === "transfer" ? "is-transfer" : ""}`}>
+                          {formatMoney(tx.net, tx.currency)}
+                          {tx.fee || tx.discount ? (
+                            <small>
+                              price {tx.price}
+                              {tx.fee ? `, fee ${tx.fee}` : ""}
+                              {tx.discount ? `, discount ${tx.discount}` : ""}
+                            </small>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="pager">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={safePage === 0}
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={safePage >= pageCount - 1}
+                  onClick={() => setPage((current) => current + 1)}
+                >
+                  Next
+                </button>
+              </div>
+            </section>
+          </>
+        ) : null}
+      </div>
+    </>
   );
 }
